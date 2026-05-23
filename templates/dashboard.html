@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Land Registry</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        .edit-panel {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+        .edit-panel.open {
+            max-height: 1200px;
+            opacity: 1;
+        }
+        .record-card {
+            transition: box-shadow 0.2s ease;
+        }
+        .record-card.editing {
+            box-shadow: 0 0 0 2px #3b82f6;
+            border-radius: 0.5rem;
+        }
+        .record-card.viewing {
+            box-shadow: 0 0 0 2px #10b981;
+            border-radius: 0.5rem;
+        }
+        .view-panel {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease, opacity 0.3s ease;
+            opacity: 0;
+        }
+        .view-panel.open {
+            max-height: 800px;
+            opacity: 1;
+        }
+        .rotate-icon { transition: transform 0.3s ease; display: inline-block; }
+        .viewing .rotate-icon { transform: rotate(180deg); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="material-icons text-blue-600 text-2xl mr-2">landscape</span>
+                    <span class="text-xl font-semibold text-gray-800">Land Registry</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-gray-600">Welcome, {{ current_user.username }}</span>
+                    <a href="{{ url_for('logout') }}" class="text-gray-600 hover:text-blue-600 flex items-center">
+                        <span class="material-icons align-middle mr-1">logout</span>
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Flash Messages: only show dashboard-relevant ones (edit/save success), auto-dismiss -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    {% if 'updated' in message or 'added' in message or 'verified' in message or 'rejected' in message %}
+    <div id="flashToast"
+        class="fixed top-4 right-4 z-50 flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg text-sm font-medium
+        {% if category == 'success' %}bg-green-600 text-white{% elif category == 'danger' %}bg-red-600 text-white{% else %}bg-blue-600 text-white{% endif %}"
+        style="min-width:240px; max-width:380px; transition: opacity 0.5s ease;">
+        <span class="material-icons text-base">
+            {% if category == 'success' %}check_circle{% elif category == 'danger' %}error{% else %}info{% endif %}
+        </span>
+        <span class="flex-1">{{ message }}</span>
+        <button onclick="dismissToast()" class="ml-2 opacity-70 hover:opacity-100">
+            <span class="material-icons text-sm">close</span>
+        </button>
+    </div>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+
+        <!-- Dashboard Header -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800 flex items-center">
+                    <span class="material-icons text-blue-600 mr-2">dashboard</span>
+                    Your Dashboard
+                </h1>
+                <p class="text-gray-600">Manage your land records and documents</p>
+            </div>
+            <a href="{{ url_for('add_land') }}" class="mt-4 md:mt-0 inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition">
+                <span class="material-icons mr-2">add</span>
+                Add New Land Record
+            </a>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-lg shadow border-t-4 border-blue-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Total Records</p>
+                        <p class="text-2xl font-semibold text-gray-800">{{ lands|length }}</p>
+                    </div>
+                    <span class="material-icons text-blue-500 bg-blue-50 p-3 rounded-full">list_alt</span>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow border-t-4 border-green-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Verified</p>
+                        <p class="text-2xl font-semibold text-gray-800">{{ lands|selectattr('verified')|list|length }}</p>
+                    </div>
+                    <span class="material-icons text-green-500 bg-green-50 p-3 rounded-full">verified</span>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-lg shadow border-t-4 border-yellow-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-500">Pending</p>
+                        <p class="text-2xl font-semibold text-gray-800">{{ lands|rejectattr('verified')|list|length }}</p>
+                    </div>
+                    <span class="material-icons text-yellow-500 bg-yellow-50 p-3 rounded-full">pending</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Land Records -->
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+                <h2 class="text-lg font-medium text-gray-800 flex items-center">
+                    <span class="material-icons text-blue-600 mr-2">landscape</span>
+                    Your Land Records
+                </h2>
+            </div>
+
+            <div class="divide-y divide-gray-200">
+                {% if lands %}
+                    {% for land in lands %}
+                    <div class="record-card p-6 hover:bg-gray-50 transition" id="record-{{ land.land_number }}">
+
+                        <!-- ── Top row: land number, status, action buttons ── -->
+                        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+
+                            <!-- Left: info -->
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap mb-1">
+
+                                    <!-- Land number + view toggle -->
+                                    <div class="flex items-center gap-1">
+                                        <span class="text-lg font-medium text-blue-600">{{ land.land_number }}</span>
+                                        <button onclick="toggleView('{{ land.land_number }}')"
+                                            id="view-btn-{{ land.land_number }}"
+                                            class="text-green-500 hover:text-green-700 focus:outline-none" title="View details">
+                                            <span class="material-icons text-base leading-none rotate-icon">expand_circle_down</span>
+                                        </button>
+                                    </div>
+
+                                    <!-- Verification badge -->
+                                    {% if land.verified %}
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                        <span class="material-icons align-middle text-sm mr-1">check_circle</span>Verified
+                                    </span>
+                                    {% else %}
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                        <span class="material-icons align-middle text-sm mr-1">pending</span>Pending Verification
+                                    </span>
+                                    {% endif %}
+                                </div>
+
+                                <p class="text-gray-600 text-sm mt-1 truncate max-w-xl">{{ land.details }}</p>
+
+                                {% if land.file_path %}
+                                <div class="mt-2">
+                                    <button onclick="openFileModal('/static/{{ land.file_path }}', '{{ land.file_path }}')"
+                                        class="inline-flex items-center text-blue-600 hover:text-blue-800 text-sm">
+                                        <span class="material-icons text-sm mr-1">description</span>
+                                        View Document
+                                    </button>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Right: action buttons -->
+                            <div class="flex items-center gap-2 shrink-0">
+
+                                <!-- Edit toggle button -->
+                                <button
+                                    onclick="toggleEdit('{{ land.land_number }}')"
+                                    id="edit-btn-{{ land.land_number }}"
+                                    class="inline-flex items-center px-3 py-1.5 border border-blue-300 text-sm font-medium rounded-md text-blue-700 bg-white hover:bg-blue-50 transition">
+                                    <span class="material-icons text-sm mr-1">edit</span>
+                                    Edit
+                                </button>
+
+                                <!-- Admin verify/reject -->
+                                {% if current_user.is_admin %}
+                                    {% if land.verified %}
+                                    <form action="{{ url_for('reject_document', land_number=land.land_number) }}" method="POST">
+                                        <button type="submit" class="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 transition">
+                                            <span class="material-icons text-sm mr-1">block</span>Reject
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <form action="{{ url_for('verify_document', land_number=land.land_number) }}" method="POST">
+                                        <button type="submit" class="inline-flex items-center px-3 py-1.5 text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 transition">
+                                            <span class="material-icons text-sm mr-1">verified</span>Verify
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- ── Inline View Panel ── -->
+                        <div class="view-panel mt-0" id="view-panel-{{ land.land_number }}">
+                            <div class="mt-4 bg-green-50 border border-green-200 rounded-lg p-5">
+                                <div class="flex items-center gap-2 mb-4">
+                                    <span class="material-icons text-green-600 text-lg">info</span>
+                                    <h3 class="text-sm font-semibold text-green-800">Land Record Details</h3>
+                                    <span class="text-xs text-green-400 ml-auto">{{ land.land_number }}</span>
+                                </div>
+                                <!-- Owner info -->
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                                    <div class="bg-white rounded-md p-3 border border-green-100">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">Owner Name</p>
+                                        <p class="text-sm font-semibold text-gray-800">{{ land.owner_name }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-md p-3 border border-green-100">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">Father's Name</p>
+                                        <p class="text-sm font-semibold text-gray-800">{{ land.father_name }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-md p-3 border border-green-100">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">Patta Number</p>
+                                        <p class="text-sm font-semibold text-gray-800">{{ land.patta_number }}</p>
+                                    </div>
+                                </div>
+                                <!-- Address -->
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                                    <div class="bg-white rounded-md p-3 border border-green-100">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">Country</p>
+                                        <p class="text-sm font-semibold text-gray-800">{{ land.country }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-md p-3 border border-green-100">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">State</p>
+                                        <p class="text-sm font-semibold text-gray-800">{{ land.state }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-md p-3 border border-green-100">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">District</p>
+                                        <p class="text-sm font-semibold text-gray-800">{{ land.district }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-md p-3 border border-green-100">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">Pincode</p>
+                                        <p class="text-sm font-semibold text-gray-800">{{ land.pincode }}</p>
+                                    </div>
+                                </div>
+                                <!-- Area + Details -->
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                                    <div class="bg-white rounded-md p-3 border border-green-100">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">Area (sq. m)</p>
+                                        <p class="text-sm font-semibold text-gray-800">{{ land.area }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-md p-3 border border-green-100 md:col-span-2">
+                                        <p class="text-xs font-medium text-gray-400 mb-1">Land Details</p>
+                                        <p class="text-sm text-gray-800">{{ land.details }}</p>
+                                    </div>
+                                </div>
+                                <!-- Blockchain hash -->
+                                <div class="pt-3 border-t border-green-200">
+                                    <p class="text-xs font-medium text-gray-400 mb-1 flex items-center gap-1">
+                                        <span class="material-icons text-xs">link</span>Blockchain Hash
+                                    </p>
+                                    <p class="text-xs font-mono text-gray-600 break-all">{{ land.blockchain_hash or 'Not generated' }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ── Inline Edit Panel ── -->
+                        <div class="edit-panel mt-0" id="edit-panel-{{ land.land_number }}">
+                            <form method="POST" action="{{ url_for('edit_land', land_number=land.land_number) }}"
+                                enctype="multipart/form-data"
+                                class="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-5">
+
+                                <div class="flex items-center gap-2 mb-4">
+                                    <span class="material-icons text-blue-600 text-lg">edit_note</span>
+                                    <h3 class="text-sm font-semibold text-blue-800">Edit Land Record</h3>
+                                    <span class="text-xs text-blue-500 ml-auto">{{ land.land_number }}</span>
+                                </div>
+
+                                <!-- Owner info row -->
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Owner Name</label>
+                                        <input type="text" name="owner_name" value="{{ land.owner_name }}"
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Father's Name</label>
+                                        <input type="text" name="father_name" value="{{ land.father_name }}"
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Patta Number</label>
+                                        <input type="text" name="patta_number" value="{{ land.patta_number }}"
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white" required>
+                                    </div>
+                                </div>
+
+                                <!-- Address row -->
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Country</label>
+                                        <input type="text" name="country" value="{{ land.country }}"
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">State</label>
+                                        <input type="text" name="state" value="{{ land.state }}"
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">District</label>
+                                        <input type="text" name="district" value="{{ land.district }}"
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Pincode</label>
+                                        <input type="text" name="pincode" value="{{ land.pincode }}"
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white" required>
+                                    </div>
+                                </div>
+
+                                <!-- Area + Details -->
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Area (sq. meters)</label>
+                                        <input type="text" name="area" value="{{ land.area }}"
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-medium text-gray-600 mb-1">Land Details</label>
+                                        <textarea name="details" rows="2" required
+                                            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-400 focus:border-blue-400 bg-white resize-none">{{ land.details }}</textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Document replace (optional) -->
+                                <div class="mb-4">
+                                    <label class="block text-xs font-medium text-gray-600 mb-1">
+                                        Replace Document
+                                        <span class="text-gray-400 font-normal ml-1">(optional — leave blank to keep existing)</span>
+                                    </label>
+                                    <div class="flex items-center gap-3">
+                                        <label class="flex items-center gap-2 px-3 py-2 border border-dashed border-gray-300 rounded-md cursor-pointer hover:border-blue-400 hover:bg-white transition bg-white text-sm text-gray-500"
+                                            id="file-label-{{ land.land_number }}">
+                                            <span class="material-icons text-gray-400 text-base">upload_file</span>
+                                            <span id="file-name-{{ land.land_number }}">Choose file…</span>
+                                            <input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" class="hidden"
+                                                onchange="updateFileName(this, '{{ land.land_number }}')">
+                                        </label>
+                                        {% if land.file_path %}
+                                        <span class="text-xs text-gray-500 flex items-center gap-1">
+                                            <span class="material-icons text-xs text-green-500">check_circle</span>
+                                            Current: {{ land.file_path.split('/')[-1] }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- Form actions -->
+                                <div class="flex items-center gap-3 pt-3 border-t border-blue-200">
+                                    <button type="submit"
+                                        class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md transition">
+                                        <span class="material-icons text-sm mr-1">save</span>
+                                        Save Changes
+                                    </button>
+                                    <button type="button" onclick="toggleEdit('{{ land.land_number }}')"
+                                        class="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50 transition">
+                                        <span class="material-icons text-sm mr-1">close</span>
+                                        Cancel
+                                    </button>
+                                    <p class="text-xs text-gray-400 ml-auto flex items-center gap-1">
+                                        <span class="material-icons text-xs">info</span>
+                                        Editing will reset verification status to Pending
+                                    </p>
+                                </div>
+                            </form>
+                        </div>
+
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="p-6 text-center text-gray-500">
+                        <span class="material-icons text-4xl mb-2 block">landscape</span>
+                        <p>No land records found</p>
+                        <a href="{{ url_for('add_land') }}" class="text-blue-600 hover:underline mt-2 inline-block">Add your first land record</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 text-center text-sm text-gray-500">
+            <p>© 2026 Land Registration System. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- File Preview Modal -->
+    <div id="fileModal" class="fixed inset-0 z-50 hidden items-center justify-center">
+        <div class="absolute inset-0 bg-black bg-opacity-60 backdrop-blur-sm" onclick="closeFileModal()"></div>
+        <div class="relative bg-white rounded-xl shadow-2xl z-10 flex flex-col" style="width:680px; max-width:95vw; height:80vh;">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="material-icons text-blue-600" id="modalFileIcon">description</span>
+                    <span class="text-sm font-semibold text-gray-700 truncate max-w-xs" id="modalFileName">Document</span>
+                </div>
+                <button onclick="closeFileModal()" class="text-gray-400 hover:text-gray-700 transition">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="flex-1 overflow-hidden rounded-b-xl bg-gray-100" id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        /* ── Edit panel toggle ── */
+        function toggleEdit(landNumber) {
+            const panel = document.getElementById('edit-panel-' + landNumber);
+            const card  = document.getElementById('record-' + landNumber);
+            const btn   = document.getElementById('edit-btn-' + landNumber);
+            const isOpen = panel.classList.contains('open');
+
+            // Close all view panels
+            document.querySelectorAll('.view-panel.open').forEach(p => p.classList.remove('open'));
+            document.querySelectorAll('.record-card.viewing').forEach(c => c.classList.remove('viewing'));
+
+            // Close all edit panels
+            document.querySelectorAll('.edit-panel.open').forEach(p => {
+                p.classList.remove('open');
+                p.closest('.record-card').classList.remove('editing');
+            });
+            document.querySelectorAll('[id^="edit-btn-"]').forEach(b => {
+                b.innerHTML = '<span class="material-icons text-sm mr-1">edit</span>Edit';
+                b.classList.remove('bg-blue-100', 'border-blue-500');
+            });
+
+            if (!isOpen) {
+                panel.classList.add('open');
+                card.classList.add('editing');
+                btn.innerHTML = '<span class="material-icons text-sm mr-1">close</span>Cancel';
+                btn.classList.add('bg-blue-100', 'border-blue-500');
+                // Smooth scroll to panel
+                setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+            }
+        }
+
+        /* ── File name display ── */
+        function updateFileName(input, landNumber) {
+            const label = document.getElementById('file-name-' + landNumber);
+            if (input.files && input.files[0]) {
+                label.textContent = input.files[0].name;
+                label.classList.add('text-blue-600');
+            }
+        }
+
+        /* ── View panel toggle ── */
+        function toggleView(landNumber) {
+            const panel = document.getElementById('view-panel-' + landNumber);
+            const card  = document.getElementById('record-' + landNumber);
+            const btn   = document.getElementById('view-btn-' + landNumber);
+            const isOpen = panel.classList.contains('open');
+
+            // Close all other view panels first
+            document.querySelectorAll('.view-panel.open').forEach(p => {
+                p.classList.remove('open');
+                p.closest('.record-card').classList.remove('viewing');
+            });
+
+            if (!isOpen) {
+                // Also close any open edit panels
+                document.querySelectorAll('.edit-panel.open').forEach(p => p.classList.remove('open'));
+                document.querySelectorAll('.record-card.editing').forEach(c => c.classList.remove('editing'));
+                document.querySelectorAll('[id^="edit-btn-"]').forEach(b => {
+                    b.innerHTML = '<span class="material-icons text-sm mr-1">edit</span>Edit';
+                    b.classList.remove('bg-blue-100', 'border-blue-500');
+                });
+
+                panel.classList.add('open');
+                card.classList.add('viewing');
+                setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+            }
+        }
+
+        /* ── File Preview Modal ── */
+        function openFileModal(url, filePath) {
+            const modal   = document.getElementById('fileModal');
+            const content = document.getElementById('modalContent');
+            const icon    = document.getElementById('modalFileIcon');
+            const name    = document.getElementById('modalFileName');
+            const ext     = filePath.split('.').pop().toLowerCase();
+            name.textContent = filePath.split('/').pop();
+            content.innerHTML = '';
+
+            if (['jpg','jpeg','png','gif','webp','bmp','svg'].includes(ext)) {
+                icon.textContent = 'image';
+                content.innerHTML = `<div class="w-full h-full flex items-center justify-center p-4">
+                    <img src="${url}" alt="${name.textContent}" class="max-w-full max-h-full object-contain rounded shadow"/></div>`;
+            } else if (ext === 'pdf') {
+                icon.textContent = 'picture_as_pdf';
+                content.innerHTML = `<iframe src="${url}" class="w-full h-full rounded-b-xl border-0"></iframe>`;
+            } else {
+                icon.textContent = 'description';
+                content.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center gap-3 text-gray-500">
+                    <span class="material-icons text-5xl text-gray-300">insert_drive_file</span>
+                    <p class="text-sm">Preview not available for this file type.</p>
+                    <a href="${url}" target="_blank" class="text-blue-600 text-sm underline">Open in new tab</a></div>`;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeFileModal() {
+            const modal = document.getElementById('fileModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('modalContent').innerHTML = '';
+            document.body.style.overflow = '';
+        }
+
+        /* ── Toast auto-dismiss ── */
+        function dismissToast() {
+            const t = document.getElementById('flashToast');
+            if (t) { t.style.opacity = '0'; setTimeout(() => t.remove(), 500); }
+        }
+        window.addEventListener('DOMContentLoaded', () => { setTimeout(dismissToast, 3000); });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeFileModal();
+        });
+    </script>
+</body>
+</html>

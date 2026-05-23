@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Land Record | Land Registration System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="material-icons text-blue-600 text-2xl mr-2">landscape</span>
+                    <span class="text-xl font-semibold text-gray-800">Land Registry</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('dashboard') }}" class="text-gray-600 hover:text-blue-600">
+                        <span class="material-icons align-middle">dashboard</span>
+                        Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <!-- Form Header -->
+            <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+                <h2 class="text-2xl font-semibold text-gray-800 flex items-center">
+                    <span class="material-icons text-blue-600 mr-2">add_circle</span>
+                    Add New Land Record
+                </h2>
+                <p class="text-gray-600 mt-1">Register a new land parcel in the blockchain system</p>
+            </div>
+
+            <!-- Land Registration Form -->
+            <form method="POST" enctype="multipart/form-data" class="p-6 space-y-6">
+                <!-- Land Details Section -->
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+  
+
+ <input  type="text"class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" name="owner_name" placeholder="Land Owner Name" required class="input">
+  
+
+ <input  type="text"class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"name="father_name" placeholder="Father Name" required class="input">
+
+  
+
+ <input type="text"class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" name="patta_number" placeholder="Patta Number" required class="input">
+ 
+
+
+
+  
+
+<input  type="text" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" name="country" placeholder="Country" required class="input">
+   
+
+<input type="text"class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" name="state" placeholder="State" required class="input">
+
+   
+
+<input  type="text"class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"name="district" placeholder="District" required class="input">
+   
+
+<input type="text"class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" name="pincode" placeholder="Pincode" required class="input">
+
+</div>
+
+                <div class="space-y-6">
+                    <div>
+                        <label for="details" class="block text-sm font-medium text-gray-700 mb-1">
+                            <span class="material-icons align-middle text-gray-500 text-base mr-1">description</span>
+                            Land Details
+                        </label>
+                        <textarea 
+                            id="details" 
+                            name="details" 
+                            rows="5"
+                            required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                            placeholder="Enter complete land details including location, dimensions, boundaries, and any special features"></textarea>
+                    </div>
+
+                    <!-- Document Upload -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <span class="material-icons align-middle text-gray-500 text-base mr-1">attach_file</span>
+                            Land Documents
+                        </label>
+                        
+                        <div class="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg">
+                            <div class="space-y-1 text-center">
+                                <div
+  id="uploadBox"
+  class="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer transition duration-300">
+
+  <span id="uploadIcon" class="material-icons text-blue-600 text-4xl mb-2">
+    upload_file
+  </span>
+
+  <p id="uploadText" class="text-sm text-gray-600 font-medium">
+    Click or drag file here
+  </p>
+
+  <p class="text-xs text-gray-500">
+    PDF, JPG, PNG (Max 10MB)
+  </p>
+
+  <input
+    id="document"
+    name="document"
+    type="file"
+    accept=".pdf,.jpg,.jpeg,.png"
+    required
+    class="hidden">
+</div>
+
+                        </div>
+                    </div>
+
+                    <!-- Additional Fields Section -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label for="location" class="block text-sm font-medium text-gray-700 mb-1">
+                                <span class="material-icons align-middle text-gray-500 text-base mr-1">location_on</span>
+                                GPS Coordinates
+                            </label>
+                            <input 
+                                type="text" 
+                                id="location" 
+                                name="location" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                placeholder="Latitude, Longitude">
+                        </div>
+
+                        <div>
+                            <label for="area" class="block text-sm font-medium text-gray-700 mb-1">
+                                <span class="material-icons align-middle text-gray-500 text-base mr-1">straighten</span>
+                                Area (sq. meters)
+                            </label>
+                            <input 
+                                type="number" 
+                                id="area" 
+                                name="area" 
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+                                placeholder="Total land area">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                    <a href="{{ url_for('dashboard') }}" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                        Cancel
+                    </a>
+                    <button 
+                        type="submit" 
+                        class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition duration-300 flex items-center">
+                        <span class="material-icons mr-2">save</span>
+                        Register Land
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 text-center text-sm text-gray-500">
+            <p>© 2023 Land Registration System. All rights reserved.</p>
+        </div>
+    </footer>
+
+<script>
+  const uploadBox = document.getElementById('uploadBox');
+  const fileInput = document.getElementById('document');
+  const uploadText = document.getElementById('uploadText');
+  const uploadIcon = document.getElementById('uploadIcon');
+
+  uploadBox.addEventListener('click', () => fileInput.click());
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length > 0) {
+      uploadBox.classList.remove(
+        'border-gray-300'
+      );
+      uploadBox.classList.add(
+        'bg-blue-600',
+        'border-blue-600'
+      );
+
+      uploadText.textContent = 'FILE UPLOADED';
+      uploadText.classList.remove('text-gray-600');
+      uploadText.classList.add('text-white', 'text-lg', 'font-semibold');
+
+      uploadIcon.textContent = 'check_circle';
+      uploadIcon.classList.remove('text-blue-600');
+      uploadIcon.classList.add('text-white');
+    }
+  });
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Land Record Details | Land Registry</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <span class="material-icons text-blue-600 text-2xl mr-2">landscape</span>
+                    <span class="text-xl font-semibold text-gray-800">Land Registry</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{{ url_for('dashboard') }}" class="text-gray-600 hover:text-blue-600 flex items-center">
+                        <span class="material-icons align-middle mr-1">dashboard</span>
+                        Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        <div class="bg-white shadow rounded-lg overflow-hidden">
+            <!-- Header -->
+            <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800 flex items-center">
+                            <span class="material-icons text-blue-600 mr-2">description</span>
+                            Land Record: {{ land.land_number }}
+                        </h2>
+                        <p class="text-gray-600 mt-1">Detailed land registration information</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-sm font-medium {% if land.verified %}bg-green-100 text-green-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">
+                        {% if land.verified %}
+                        <span class="material-icons align-middle text-sm mr-1">verified</span> Verified
+                        {% else %}
+                        <span class="material-icons align-middle text-sm mr-1">pending</span> Pending Verification
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Details Section -->
+            <div class="p-6">
+                <div class="mb-8">
+                    <h3 class="text-lg font-medium text-gray-900 mb-2 flex items-center">
+                        <span class="material-icons text-gray-500 mr-2">info</span>
+                        Land Details
+                    </h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <p class="text-gray-800 whitespace-pre-line">{{ land.details }}</p>
+                    </div>
+                </div>
+
+                <!-- Document Section -->
+                {% if land.file_path %}
+                <div class="mb-8">
+                    <h3 class="text-lg font-medium text-gray-900 mb-2 flex items-center">
+                        <span class="material-icons text-gray-500 mr-2">attach_file</span>
+                        Attached Documents
+                    </h3>
+                    <div class="border border-gray-200 rounded-lg overflow-hidden">
+                        <div class="flex items-center p-4 bg-gray-50">
+                            <span class="material-icons text-blue-500 mr-3">picture_as_pdf</span>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-medium text-gray-900 truncate">
+                                    {{ land.file_path.split('/')[-1] }}
+                                </p>
+                                <p class="text-sm text-gray-500">
+                                    {{ '%0.2f'|format(land.file_size/1024) }} KB
+                                </p>
+                            </div>
+                            <div class="ml-4 flex-shrink-0">
+                                <a href="{{ url_for('static', filename=land.file_path) }}" target="_blank">
+
+                                   class="font-medium text-blue-600 hover:text-blue-500 flex items-center">
+                                    <span class="material-icons mr-1">open_in_new</span>
+                                    View
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Additional Information Section -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-2 flex items-center">
+                            <span class="material-icons text-gray-500 mr-2">calendar_today</span>
+                            Registration Date
+                        </h3>
+                        <p class="text-gray-600 bg-gray-50 p-3 rounded-lg">
+                            {{ land.registration_date.strftime('%B %d, %Y') if land.registration_date else 'Not specified' }}
+                        </p>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-medium text-gray-900 mb-2 flex items-center">
+                            <span class="material-icons text-gray-500 mr-2">person</span>
+                            Registered By
+                        </h3>
+                        <p class="text-gray-600 bg-gray-50 p-3 rounded-lg">
+                            {{ land.owner.username if land.owner else 'System' }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Map Placeholder -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-medium text-gray-900 mb-2 flex items-center">
+                        <span class="material-icons text-gray-500 mr-2">map</span>
+                        Location
+                    </h3>
+                    <div class="bg-gray-200 rounded-lg h-64 flex items-center justify-center text-gray-500">
+                        <div class="text-center">
+                            <span class="material-icons text-4xl mb-2">location_on</span>
+                            <p>Map view would be displayed here</p>
+                            <p class="text-sm mt-1">Coordinates: {{ land.coordinates or 'Not specified' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-between">
+                <a href="{{ url_for('dashboard') }}" 
+                   class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                   <span class="material-icons mr-2">arrow_back</span>
+                   Back to Dashboard
+                </a>
+                <div class="space-x-3">
+                    <a href="#" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                        <span class="material-icons mr-2">edit</span>
+                        Edit Record
+                    </a>
+                    <a href="#" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                        <span class="material-icons mr-2">share</span>
+                        Share
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 text-center text-sm text-gray-500">
+            <p>© 2023 Land Registration System. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>

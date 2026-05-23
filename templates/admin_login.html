@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal - Land Registration System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- Custom styling for admin portal -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        admin: {
+                            primary: '#1a365d',
+                            secondary: '#2c5282',
+                            accent: '#f6ad55'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-xl shadow-xl overflow-hidden border-t-4 border-admin-accent">
+        <!-- Security Header -->
+        <div class="bg-admin-primary text-white p-4 flex items-center">
+            <span class="material-icons text-2xl mr-2">security</span>
+            <div>
+                <h2 class="font-bold text-lg">Administrator Portal</h2>
+                <p class="text-admin-accent text-xs">Restricted Access</p>
+            </div>
+        </div>
+
+        <!-- Admin Login Form -->
+        <form method="POST" class="p-6 space-y-6">
+            <div class="space-y-1">
+                <label for="username" class="block text-sm font-medium text-gray-700 flex items-center">
+                    <span class="material-icons text-gray-500 text-base mr-2">admin_panel_settings</span>
+                    Admin ID
+                </label>
+                <input 
+                    type="text" 
+                    id="username" 
+                    name="username" 
+                    required
+                    autocomplete="off"
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-admin-primary focus:border-admin-primary transition"
+                    placeholder="Enter admin credentials">
+            </div>
+
+            <div class="space-y-1">
+                <label for="password" class="block text-sm font-medium text-gray-700 flex items-center">
+                    <span class="material-icons text-gray-500 text-base mr-2">key</span>
+                    Security Key
+                </label>
+                <div class="relative">
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        required
+                        autocomplete="off"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-admin-primary focus:border-admin-primary transition pr-10"
+                        placeholder="Enter security key">
+                    <span class="material-icons absolute right-3 top-2.5 text-gray-400 cursor-pointer hover:text-gray-600" onclick="togglePassword()">visibility</span>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <input 
+                        type="checkbox" 
+                        id="secure_session" 
+                        name="secure_session"
+                        class="h-4 w-4 text-admin-primary focus:ring-admin-primary border-gray-300 rounded">
+                    <label for="secure_session" class="ml-2 block text-sm text-gray-700">
+                        Secure Session
+                    </label>
+                </div>
+                <a href="#" class="text-sm text-admin-primary hover:underline">Access Issues?</a>
+            </div>
+
+            <button 
+                type="submit" 
+                class="w-full bg-admin-primary hover:bg-admin-secondary text-white font-medium py-2.5 px-4 rounded-lg transition duration-300 flex items-center justify-center shadow-md">
+                <span class="material-icons mr-2">verified_user</span>
+                Authenticate
+            </button>
+        </form>
+
+        <!-- Security Footer -->
+        <div class="bg-gray-50 px-6 py-4 text-center border-t border-gray-200 text-xs text-gray-500">
+            <div class="flex items-center justify-center mb-2">
+                <span class="material-icons text-sm mr-1">shield</span>
+                <span>Secure Admin Portal</span>
+            </div>
+            <p>Unauthorized access prohibited. All activities are monitored.</p>
+            <div class="mt-3 pt-3 border-t border-gray-200">
+                <a href="{{ url_for('login') }}" class="text-admin-primary hover:underline">Back to User Login</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword() {
+            const passwordField = document.getElementById('password');
+            const icon = document.querySelector('#password ~ span.material-icons');
+            
+            if (passwordField.type === 'password') {
+                passwordField.type = 'text';
+                icon.textContent = 'visibility_off';
+            } else {
+                passwordField.type = 'password';
+                icon.textContent = 'visibility';
+            }
+        }
+    </script>
+</body>
+</html>
